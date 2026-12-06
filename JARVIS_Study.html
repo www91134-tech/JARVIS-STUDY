@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>JARVIS Study</title>
+<style>
+:root{--bg:#0b1220;--panel:#121c2e;--panel2:#19263b;--text:#eef4ff;--muted:#9caec8;--accent:#71d4c3;--line:#2a3a52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:18px 14px 90px}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 20px}.brand{font-size:22px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--accent)}.date{color:var(--muted);font-size:13px}
+h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}.metric{font-size:26px;font-weight:800;margin-top:5px}.muted{color:var(--muted);font-size:13px}.progress{height:8px;background:#26354b;border-radius:20px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:var(--accent);width:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#101a2b;border-top:1px solid var(--line);display:flex;justify-content:center;gap:5px;padding:9px max(8px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom));z-index:3}
+nav button{flex:1;max-width:150px;background:transparent;border:0;color:var(--muted);padding:9px 3px;border-radius:10px;font-size:12px}nav button.active{background:var(--panel2);color:var(--accent)}
+button,input,select{font:inherit}button{cursor:pointer}.primary{background:var(--accent);color:#06221e;border:0;border-radius:11px;padding:11px 14px;font-weight:750}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+input,select{background:#0c1524;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;width:100%;min-width:0}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:9px}.form .wide{grid-column:1/-1}.task{display:flex;align-items:flex-start;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}.task input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}.taskname{flex:1;min-width:0}.taskname.done{text-decoration:line-through;color:var(--muted)}.taskmeta{font-size:12px;color:var(--muted);margin-top:4px}.delete{background:transparent;border:0;color:#e99b9b;padding:4px 7px}
+.timer{text-align:center;padding:25px 12px}.clock{font-size:clamp(42px,12vw,66px);font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;margin:10px 0 16px}.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.hidden{display:none!important}.section{margin-top:18px}.empty{color:var(--muted);padding:12px 0}.smallnote{font-size:12px;color:var(--muted);line-height:1.5}.langbtn{min-width:54px}.syllabus-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.syllabus-item{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.syllabus-item:last-child{border:0}.syllabus-item input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}.syllabus-copy{flex:1}.syllabus-copy small{display:block;color:var(--muted);margin-top:4px}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 8px;color:var(--muted);font-size:11px}.subjectrow{display:flex;justify-content:space-between;gap:10px;margin:10px 0}.subjectrow strong{font-size:14px}
+@media(max-width:420px){.form{grid-template-columns:1fr}.form .wide{grid-column:auto}.grid{gap:8px}.card{padding:12px}}
+
+.topic-details{margin:0 0 10px 30px;color:var(--muted);font-size:13px}
+.topic-details summary{cursor:pointer;color:var(--accent);padding:6px 0}
+.topic-list{padding:5px 0 8px}
+.topic-item{display:flex;gap:9px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line);line-height:1.45}
+.topic-item input{width:18px;height:18px;margin:1px 0 0;flex:0 0 18px;accent-color:var(--accent)}
+.syllabus-unit{border-bottom:1px solid var(--line)}
+.syllabus-unit:last-child{border:0}
+.syllabus-unit .syllabus-item{border:0}
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+<main>
+<header class="top"><div><div class="brand">JARVIS <span>Study</span> <small style="font-size:10px;color:var(--muted)">v3.0</small></div><div class="date" id="today"></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="secondary langbtn" id="languageBtn" aria-label="Change language">हिंदी</button><button class="secondary" id="backupBtn">Backup</button><button class="secondary" id="restoreBtn">Restore</button><button class="secondary" id="clearDone">Clear completed</button><input id="restoreFile" type="file" accept="application/json,.json" class="hidden"></div></header>
+
+<section id="home">
+<div class="grid">
+<div class="card"><div class="muted">Study time today</div><div class="metric" id="todayTime">0m</div><div class="muted">Timer sessions</div></div>
+<div class="card"><div class="muted">Tasks completed</div><div class="metric" id="taskMetric">0/0</div><div class="progress"><i id="taskBar"></i></div></div>
+</div>
+<div class="card section"><h2>Today's tasks</h2><div id="homeTasks"></div></div>
+<div class="card"><h2>Quick start study timer</h2><div class="muted">Choose a subject and start a focused session.</div><div style="margin-top:12px"><select id="quickSubject"><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Revision</option><option>Other</option></select></div><div style="margin-top:10px"><button class="primary" onclick="startQuick()">Start timer</button></div></div>
+<div class="card"><h2>Weekly study time</h2><div class="metric" id="weekTime">0m</div><div class="muted">Tracked study time from the last 7 days</div></div>
+</section>
+
+<section id="tasks" class="hidden">
+<div class="card"><h2>Add a task</h2><form id="taskForm" class="form">
+<input id="taskTitle" class="wide" placeholder="e.g. Biology NCERT — Cell chapter" required maxlength="120">
+<select id="taskSubject"><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Revision</option><option>Other</option></select>
+<input id="taskDate" type="date" required>
+<button class="primary wide" type="submit">Add task</button>
+</form></div>
+<div class="card"><h2>Tasks</h2><div class="form"><input type="date" id="filterDate"><select id="filterSubject"><option value="All">All subjects</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Revision</option><option>Other</option></select></div><div id="taskList" class="section"></div></div>
+</section>
+
+<section id="timer" class="hidden">
+<div class="card timer"><h2>Study timer</h2><select id="timerSubject" style="max-width:300px;margin:auto"><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Revision</option><option>Other</option></select><div class="clock" id="clock">00:00:00</div><div class="actions"><button class="primary" id="timerStart">Start</button><button class="secondary" id="timerPause">Pause</button><button class="secondary" id="timerStop">Finish session</button></div><p class="smallnote">Timer progress is saved automatically. If you refresh or reopen this page in the same browser, your session can continue.</p></div>
+<div class="card"><h2>Recent sessions</h2><div id="sessions"></div></div>
+</section>
+
+<section id="syllabus" class="hidden">
+<div class="card"><h2 id="syllabusHeading">NEET 2026 syllabus tracker</h2><p class="smallnote" id="syllabusNote">Official NMC NEET (UG) 2026 units and detailed topic checklist. Tick units and topics; progress is saved on this device.</p><div class="syllabus-controls"><select id="syllabusSubject"><option value="Botany">Botany</option><option value="Zoology">Zoology</option><option value="Physics">Physics</option><option value="Chemistry">Chemistry</option></select><select id="syllabusView"><option value="all">All units</option><option value="pending">Pending</option><option value="done">Completed</option></select></div><div class="subjectrow"><strong id="syllabusProgressLabel">Progress</strong><strong id="syllabusProgress">0/0</strong></div><div class="progress"><i id="syllabusBar"></i></div></div>
+<div class="card"><div id="syllabusList"></div></div>
+<div class="card"><p class="smallnote" id="syllabusSource">Source: National Medical Commission (NMC), Syllabus for NEET (UG)-2026, dated 22-12-2025. Biology unit headings are grouped into Botany and Zoology for app navigation; the official document publishes Biology as one subject.</p><a href="https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/01/202601081066816297.pdf" target="_blank" rel="noopener" style="color:var(--accent)">Open official NEET 2026 syllabus PDF ↗</a></div>
+</section>
+<section id="progress" class="hidden">
+<div class="grid">
+<div class="card"><div class="muted">Today</div><div class="metric" id="pToday">0m</div></div>
+<div class="card"><div class="muted">Last 7 days</div><div class="metric" id="pWeek">0m</div></div>
+<div class="card"><div class="muted">This month</div><div class="metric" id="pMonth">0m</div></div>
+<div class="card"><div class="muted">Tasks done</div><div class="metric" id="pTasks">0%</div></div>
+</div>
+<div class="card"><h2>Study time by subject</h2><div id="subjectStats"></div></div>
+<div class="card"><h2>Weekly summary</h2><div id="weeklySummary"></div></div>
+</section>
+
+<section id="practice" class="hidden">
+ <div class="card">
+  <h2 id="practiceHeading">NEET Practice & Mock Test</h2>
+  <p class="smallnote" id="practiceIntro">Practice chapter-style questions or start a timed mini mock test. Your attempts are saved on this device.</p>
+  <div class="form">
+   <select id="quizSubject"><option value="All">All subjects</option><option>Physics</option><option>Chemistry</option><option>Botany</option><option>Zoology</option></select>
+   <select id="quizMode"><option value="practice">Practice mode</option><option value="test">Timed mini test (15 min)</option></select>
+   <button class="primary wide" id="quizStart">Start practice</button>
+  </div>
+ </div>
+ <div class="card hidden" id="quizCard">
+  <div class="subjectrow"><strong id="quizCounter">Question 1/10</strong><strong id="quizTimer">15:00</strong></div>
+  <div class="progress"><i id="quizBar"></i></div>
+  <h2 id="quizQuestion" style="margin-top:16px"></h2>
+  <div id="quizOptions"></div>
+  <div class="actions" style="margin-top:14px">
+   <button class="secondary" id="quizPrev">Previous</button>
+   <button class="primary" id="quizNext">Next</button>
+   <button class="primary hidden" id="quizSubmit">Submit test</button>
+  </div>
+  <p class="smallnote" id="quizFeedback"></p>
+ </div>
+ <div class="card hidden" id="quizResult">
+  <h2 id="resultHeading">Attempt analysis</h2>
+  <div class="grid">
+   <div><div class="muted">Score</div><div class="metric" id="resultScore">0</div></div>
+   <div><div class="muted">Accuracy</div><div class="metric" id="resultAccuracy">0%</div></div>
+  </div>
+  <p id="resultSummary" class="smallnote"></p>
+  <div id="resultReview"></div>
+  <button class="primary" id="quizAgain">Try again</button>
+ </div>
+ <div class="card">
+  <h2 id="historyHeading">Previous attempts</h2>
+  <div id="quizHistory" class="smallnote">No attempts yet.</div>
+ </div>
+ <div class="card">
+  <h2 id="analysisHeading">Revision signals</h2>
+  <div id="weakTopics" class="smallnote">Complete a practice attempt to see revision suggestions.</div>
+ </div>
+ <p class="smallnote">Question bank note: this build includes a starter set of original practice questions for testing the app workflow. It is not a complete official NEET question bank or a substitute for NCERT, NTA papers, or PYQs.</p>
+</section>
+
+</main>
+<nav>
+<button class="active" data-tab="home">⌂<br><span data-en="Home" data-hi="होम">Home</span></button><button data-tab="tasks">☷<br><span data-en="To-Do" data-hi="कार्य">To-Do</span></button><button data-tab="syllabus">▤<br><span data-en="Syllabus" data-hi="सिलेबस">Syllabus</span></button><button data-tab="timer">◷<br><span data-en="Timer" data-hi="टाइमर">Timer</span></button><button data-tab="progress">▥<br><span data-en="Progress" data-hi="प्रगति">Progress</span></button><button data-tab="practice">✎<br><span data-en="Practice" data-hi="अभ्यास">Practice</span></button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const todayKey=()=>new Date().toLocaleDateString('en-CA');
+const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+let state=JSON.parse(localStorage.getItem('jarvisStudyData')||'{"tasks":[],"sessions":[]}');
+state.tasks=Array.isArray(state.tasks)?state.tasks:[];state.sessions=Array.isArray(state.sessions)?state.sessions:[];
+let timerState=JSON.parse(localStorage.getItem('jarvisStudyTimer')||'null')||{running:false,startedAt:null,elapsed:0,subject:'Biology'};
+let running=!!timerState.running,startedAt=timerState.startedAt||null,elapsed=timerState.elapsed||0,tick=null;
+function persistTimer(){timerState={running,startedAt,elapsed,subject:$('timerSubject').value};localStorage.setItem('jarvisStudyTimer',JSON.stringify(timerState));}
+function save(){localStorage.setItem('jarvisStudyData',JSON.stringify(state));render();}
+function mins(ms){let m=Math.floor(ms/60000),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`;}
+function duration(s){return Math.max(0,s.end-s.start);}
+function totalFor(predicate){return state.sessions.filter(predicate).reduce((a,s)=>a+duration(s),0);}
+function dayKey(t){return new Date(t).toLocaleDateString('en-CA');}
+function weekStart(){let d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-6);return d.getTime();}
+function setTab(tab){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(tab).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render();}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$('today').textContent=dateLabel(todayKey());$('taskDate').value=todayKey();$('filterDate').value=todayKey();
+$('taskForm').onsubmit=e=>{e.preventDefault();state.tasks.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title:$('taskTitle').value.trim(),subject:$('taskSubject').value,date:$('taskDate').value,done:false,created:Date.now()});$('taskTitle').value='';save();};
+$('filterDate').onchange=render;$('filterSubject').onchange=render;
+function toggleTask(id,done){let t=state.tasks.find(x=>x.id===id);if(t)t.done=done;save();}
+function removeTask(id){state.tasks=state.tasks.filter(t=>t.id!==id);save();}
+function taskMarkup(t){return `<div class="task"><input type="checkbox" ${t.done?'checked':''} aria-label="Complete task" onchange="toggleTask('${t.id}',this.checked)"><div class="taskname ${t.done?'done':''}">${esc(t.title)}<div class="taskmeta">${esc(t.subject)} · ${t.date}</div></div><button class="delete" onclick="removeTask('${t.id}')" aria-label="Delete task">×</button></div>`;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ const today=todayKey(), now=Date.now(), dayTasks=state.tasks.filter(t=>t.date===today), done=dayTasks.filter(t=>t.done).length;
+ $('todayTime').textContent=mins(totalFor(s=>dayKey(s.start)===today));$('taskMetric').textContent=`${done}/${dayTasks.length}`;$('taskBar').style.width=(dayTasks.length?done/dayTasks.length*100:0)+'%';
+ $('homeTasks').innerHTML=dayTasks.length?dayTasks.map(taskMarkup).join(''):'<div class="empty">No tasks yet. Add your first task in To-Do.</div>';
+ let filtered=state.tasks.filter(t=>t.date===$('filterDate').value);if($('filterSubject').value!=='All')filtered=filtered.filter(t=>t.subject===$('filterSubject').value);
+ $('taskList').innerHTML=filtered.length?filtered.map(taskMarkup).join(''):'<div class="empty">No tasks for this filter.</div>';
+ $('weekTime').textContent=mins(totalFor(s=>s.start>=weekStart()&&s.start<=now));
+ $('pToday').textContent=mins(totalFor(s=>dayKey(s.start)===today));$('pWeek').textContent=mins(totalFor(s=>s.start>=weekStart()&&s.start<=now));
+ const month=new Date();month.setDate(1);month.setHours(0,0,0,0);$('pMonth').textContent=mins(totalFor(s=>s.start>=month.getTime()));
+ const allDone=state.tasks.filter(t=>t.done).length;$('pTasks').textContent=(state.tasks.length?Math.round(allDone/state.tasks.length*100):0)+'%';
+ const subs=['Biology','Physics','Chemistry','Revision','Other'];$('subjectStats').innerHTML=subs.map(sub=>`<div class="subjectrow"><strong>${sub}</strong><span>${mins(totalFor(s=>s.subject===sub))}</span></div>`).join('');
+ const days=[];for(let i=6;i>=0;i--){let d=new Date();d.setDate(d.getDate()-i);let k=d.toLocaleDateString('en-CA');days.push(`<div class="subjectrow"><span>${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span><strong>${mins(totalFor(s=>dayKey(s.start)===k))}</strong></div>`);}
+ $('weeklySummary').innerHTML=days.join('');
+ $('sessions').innerHTML=state.sessions.slice(-8).reverse().map(s=>`<div class="subjectrow"><span>${esc(s.subject)} · ${new Date(s.start).toLocaleString()}</span><strong>${mins(duration(s))}</strong></div>`).join('')||'<div class="empty">No completed sessions yet.</div>';
+}
+function startQuick(){$('timerSubject').value=$('quickSubject').value;setTab('timer');startTimer();}
+function updateClock(){let ms=elapsed+(running?Date.now()-startedAt:0);let sec=Math.floor(ms/1000),h=String(Math.floor(sec/3600)).padStart(2,'0'),m=String(Math.floor(sec%3600/60)).padStart(2,'0'),s=String(sec%60).padStart(2,'0');$('clock').textContent=`${h}:${m}:${s}`;}
+function startTimer(){if(running)return;running=true;startedAt=Date.now();persistTimer();tick=setInterval(updateClock,500);updateClock();}
+function pauseTimer(){if(!running)return;elapsed+=Date.now()-startedAt;running=false;startedAt=null;clearInterval(tick);persistTimer();updateClock();}
+function stopTimer(){pauseTimer();if(elapsed>=1000){let end=Date.now();state.sessions.push({subject:timerState.subject||$('timerSubject').value,start:end-elapsed,end});save();}elapsed=0;startedAt=null;persistTimer();updateClock();}
+$('timerStart').onclick=startTimer;$('timerPause').onclick=pauseTimer;$('timerStop').onclick=stopTimer;
+$('clearDone').onclick=()=>{if(confirm('Remove all completed tasks?')){state.tasks=state.tasks.filter(t=>!t.done);save();}};
+
+// Phase 2: bilingual interface + NEET 2026 unit tracker
+const translations={
+ en:{todayTime:'Study time today',taskMetric:'Tasks completed',homeTasksTitle:"Today's tasks",quickTitle:'Quick start study timer',quickHint:'Choose a subject and start a focused session.',start:'Start timer',weekTitle:'Weekly study time',weekHint:'Tracked study time from the last 7 days',addTask:'Add a task',tasksTitle:'Tasks',timerTitle:'Study timer',recent:'Recent sessions',progressToday:'Today',last7:'Last 7 days',month:'This month',tasksDone:'Tasks done',subjectStats:'Study time by subject',weeklySummary:'Weekly summary',clear:'Clear completed'},
+ hi:{todayTime:'आज का अध्ययन समय',taskMetric:'पूरे किए गए कार्य',homeTasksTitle:'आज के कार्य',quickTitle:'तुरंत पढ़ाई शुरू करें',quickHint:'विषय चुनें और पढ़ाई का सत्र शुरू करें।',start:'टाइमर शुरू करें',weekTitle:'साप्ताहिक अध्ययन समय',weekHint:'पिछले 7 दिनों का दर्ज अध्ययन समय',addTask:'कार्य जोड़ें',tasksTitle:'कार्य सूची',timerTitle:'अध्ययन टाइमर',recent:'हाल के सत्र',progressToday:'आज',last7:'पिछले 7 दिन',month:'इस महीने',tasksDone:'पूरे किए कार्य',subjectStats:'विषय के अनुसार अध्ययन समय',weeklySummary:'साप्ताहिक सारांश',clear:'पूरे हुए हटाएँ'}
+};
+let language=localStorage.getItem('jarvisStudyLanguage')||'en';
+const staticText=[
+ ['#home .grid .card:nth-child(1) .muted:first-child','todayTime'],['#home .grid .card:nth-child(2) .muted:first-child','taskMetric'],['#home .card:nth-of-type(2) h2','homeTasksTitle'],['#home .card:nth-of-type(3) h2','quickTitle'],['#home .card:nth-of-type(3) .muted','quickHint'],['#home .card:nth-of-type(4) h2','weekTitle'],['#home .card:nth-of-type(4) .muted','weekHint'],['#tasks .card:first-child h2','addTask'],['#tasks .card:nth-child(2) h2','tasksTitle'],['#timer h2','timerTitle'],['#timer .card:nth-child(2) h2','recent'],['#progress .grid .card:nth-child(1) .muted','progressToday'],['#progress .grid .card:nth-child(2) .muted','last7'],['#progress .grid .card:nth-child(3) .muted','month'],['#progress .grid .card:nth-child(4) .muted','tasksDone'],['#progress .card:nth-child(1) h2','subjectStats'],['#progress .card:nth-child(2) h2','weeklySummary']
+];
+function applyLanguage(){
+ document.documentElement.lang=language==='hi'?'hi':'en';
+ $('languageBtn').textContent=language==='en'?'हिंदी':'English';
+ document.querySelectorAll('[data-en][data-hi]').forEach(el=>el.textContent=el.dataset[language]);
+ staticText.forEach(([sel,key])=>{let el=document.querySelector(sel);if(el&&translations[language][key])el.textContent=translations[language][key];});
+ $('clearDone').textContent=language==='hi'?'पूरे हुए हटाएँ':'Clear completed';
+ $('taskTitle').placeholder=language==='hi'?'जैसे: जीव विज्ञान NCERT — कोशिका अध्याय':'e.g. Biology NCERT — Cell chapter';
+ $('taskForm button[type=submit]').textContent=language==='hi'?'कार्य जोड़ें':'Add task';
+ $('backupBtn').textContent=language==='hi'?'बैकअप':'Backup';$('restoreBtn').textContent=language==='hi'?'रीस्टोर':'Restore';
+ $('filterSubject').options[0].text=language==='hi'?'सभी विषय':'All subjects';
+ $('syllabusView').options[0].text=language==='hi'?'सभी यूनिट':'All units';$('syllabusView').options[1].text=language==='hi'?'बाकी':'Pending';$('syllabusView').options[2].text=language==='hi'?'पूरे':'Completed';
+ $('timerStart').textContent=language==='hi'?'शुरू':'Start';$('timerPause').textContent=language==='hi'?'रोकें':'Pause';$('timerStop').textContent=language==='hi'?'सत्र समाप्त':'Finish session';
+ $('syllabusHeading').textContent=language==='hi'?'NEET 2026 सिलेबस ट्रैकर':'NEET 2026 syllabus tracker';
+ $('syllabusNote').textContent=language==='hi'?'NMC के आधिकारिक NEET (UG) 2026 यूनिट और विस्तृत टॉपिक चेकलिस्ट। पूरा होने पर टिक करें; प्रगति इसी डिवाइस में सेव होगी।':'Official NMC NEET (UG) 2026 units and detailed topic checklist. Tick units and topics; progress is saved on this device.';
+ $('syllabusProgressLabel').textContent=language==='hi'?'प्रगति':'Progress';
+ $('syllabusSource').textContent=language==='hi'?'स्रोत: राष्ट्रीय आयुर्विज्ञान आयोग (NMC), NEET (UG)-2026 सिलेबस, दिनांक 22-12-2025। आधिकारिक दस्तावेज़ में Biology एक विषय है; ऐप में सुविधा के लिए यूनिट्स को Botany और Zoology में समूहित किया गया है।':'Source: National Medical Commission (NMC), Syllabus for NEET (UG)-2026, dated 22-12-2025. Biology unit headings are grouped into Botany and Zoology for app navigation; the official document publishes Biology as one subject.';
+ renderSyllabus();
+ if(typeof applyPracticeLanguage==='function')applyPracticeLanguage();
+}
+$('languageBtn').onclick=()=>{language=language==='en'?'hi':'en';localStorage.setItem('jarvisStudyLanguage',language);applyLanguage();};
+const syllabus={
+ Physics:[['Physics and Measurement','भौतिकी एवं मापन'],['Kinematics','गतिकी'],['Laws of Motion','गति के नियम'],['Work, Energy and Power','कार्य, ऊर्जा एवं शक्ति'],['Rotational Motion','घूर्णी गति'],['Gravitation','गुरुत्वाकर्षण'],['Properties of Solids and Liquids','ठोस एवं द्रव के गुण'],['Thermodynamics','ऊष्मागतिकी'],['Kinetic Theory of Gases','गैसों का अणुगति सिद्धांत'],['Oscillations and Waves','दोलन एवं तरंगें'],['Electrostatics','स्थिर वैद्युतिकी'],['Current Electricity','धारा विद्युत'],['Magnetic Effects of Current and Magnetism','धारा के चुंबकीय प्रभाव एवं चुंबकत्व'],['Electromagnetic Induction and Alternating Currents','विद्युत चुंबकीय प्रेरण एवं प्रत्यावर्ती धारा'],['Electromagnetic Waves','विद्युत चुंबकीय तरंगें'],['Optics','प्रकाशिकी'],['Dual Nature of Matter and Radiation','पदार्थ एवं विकिरण की द्वैत प्रकृति'],['Atoms and Nuclei','परमाणु एवं नाभिक'],['Electronic Devices','इलेक्ट्रॉनिक युक्तियाँ'],['Experimental Skills','प्रायोगिक कौशल']],
+ Chemistry:[['Some Basic Concepts in Chemistry','रसायन विज्ञान की कुछ मूल अवधारणाएँ'],['Atomic Structure','परमाणु संरचना'],['Chemical Bonding and Molecular Structure','रासायनिक बंधन एवं आणविक संरचना'],['Chemical Thermodynamics','रासायनिक ऊष्मागतिकी'],['Solutions','विलयन'],['Equilibrium','साम्यावस्था'],['Redox Reactions and Electrochemistry','रेडॉक्स अभिक्रियाएँ एवं विद्युत रसायन'],['Chemical Kinetics','रासायनिक गतिकी'],['Classification of Elements and Periodicity in Properties','तत्वों का वर्गीकरण एवं गुणों में आवर्तिता'],['P-Block Elements','p-ब्लॉक तत्व'],['d- and f-Block Elements','d- एवं f-ब्लॉक तत्व'],['Co-ordination Compounds','उपसहसंयोजन यौगिक'],['Purification and Characterisation of Organic Compounds','कार्बनिक यौगिकों का शुद्धिकरण एवं अभिलक्षण'],['Some Basic Principles of Organic Chemistry','कार्बनिक रसायन के कुछ मूल सिद्धांत'],['Hydrocarbons','हाइड्रोकार्बन'],['Organic Compounds Containing Halogens','हैलोजन युक्त कार्बनिक यौगिक'],['Organic Compounds Containing Oxygen','ऑक्सीजन युक्त कार्बनिक यौगिक'],['Organic Compounds Containing Nitrogen','नाइट्रोजन युक्त कार्बनिक यौगिक'],['Biomolecules','जैव-अणु'],['Principles Related to Practical Chemistry','प्रायोगिक रसायन के सिद्धांत']],
+ Botany:[['Diversity in Living World — plant groups','जीव जगत में विविधता — पादप समूह'],['Structural Organisation in Animals and Plants — plant morphology and anatomy','जंतुओं एवं पादपों में संरचनात्मक संगठन — पादप आकारिकी एवं शरीर रचना'],['Cell Structure and Function — cell and biomolecules','कोशिका संरचना एवं कार्य — कोशिका और जैव-अणु'],['Plant Physiology','पादप शरीर क्रिया विज्ञान'],['Reproduction — sexual reproduction in flowering plants','प्रजनन — पुष्पी पादपों में लैंगिक प्रजनन'],['Genetics and Evolution — heredity and molecular inheritance','आनुवंशिकी एवं विकास — वंशागति और आणविक वंशागति'],['Biology and Human Welfare — microbes in human welfare','जीव विज्ञान एवं मानव कल्याण — मानव कल्याण में सूक्ष्मजीव'],['Biotechnology and Its Applications','जैव प्रौद्योगिकी एवं उसके अनुप्रयोग'],['Ecology and Environment','पारिस्थितिकी एवं पर्यावरण']],
+ Zoology:[['Diversity in Living World — animal groups','जीव जगत में विविधता — जंतु समूह'],['Structural Organisation in Animals and Plants — animal tissues and frog','जंतुओं एवं पादपों में संरचनात्मक संगठन — जंतु ऊतक एवं मेंढक'],['Cell Structure and Function — cell and cell division','कोशिका संरचना एवं कार्य — कोशिका और कोशिका विभाजन'],['Human Physiology','मानव शरीर क्रिया विज्ञान'],['Reproduction — human reproduction and reproductive health','प्रजनन — मानव प्रजनन एवं प्रजनन स्वास्थ्य'],['Genetics and Evolution — inheritance and evolution','आनुवंशिकी एवं विकास — वंशागति और विकास'],['Biology and Human Welfare — health, disease and immunity','जीव विज्ञान एवं मानव कल्याण — स्वास्थ्य, रोग एवं प्रतिरक्षा'],['Biotechnology and Its Applications','जैव प्रौद्योगिकी एवं उसके अनुप्रयोग'],['Ecology and Environment','पारिस्थितिकी एवं पर्यावरण']]
+};
+let syllabusDone=JSON.parse(localStorage.getItem('jarvisStudySyllabus')||'{}');
+
+const topicDetails = {
+ Physics: [
+ ["Units and systems; SI and derived units; least count and significant figures; measurement errors; dimensions; dimensional analysis."],
+ ["Frames of reference; straight-line motion; position-time and velocity-time graphs; speed and velocity; uniform/non-uniform and accelerated motion; scalars and vectors; vector operations; relative velocity; projectile and circular motion."],
+ ["Force and inertia; Newton's laws; momentum and impulse; conservation of linear momentum; equilibrium of concurrent forces; static/kinetic/rolling friction; centripetal force and applications on level/banked roads."],
+ ["Work by constant/variable forces; kinetic and potential energy; work-energy theorem; power; spring potential energy; conservation of mechanical energy; conservative/non-conservative forces; vertical circle; elastic/inelastic collisions in one and two dimensions."],
+ ["Centre of mass; rotational motion; moment of force and torque; angular momentum and conservation; moment of inertia and radius of gyration; parallel/perpendicular axes theorems; rigid-body equilibrium and rotation; linear-rotational comparison."],
+ ["Universal gravitation; variation of g with altitude/depth; Kepler's laws; gravitational potential energy and potential; escape velocity; satellites, orbital velocity, time period and energy."],
+ ["Elasticity, stress-strain and Hooke's law; elastic moduli; fluid pressure and Pascal's law; viscosity, Stokes' law and terminal velocity; streamline/turbulent flow; Bernoulli principle; surface tension and capillarity; thermal expansion, calorimetry, latent heat and heat transfer."],
+ ["Thermal equilibrium and zeroth law; temperature; heat, work and internal energy; first law; isothermal and adiabatic processes; second law; reversible and irreversible processes."],
+ ["Equation of state of ideal gas; work in compression; kinetic theory assumptions and pressure; kinetic interpretation of temperature; RMS speed; degrees of freedom; equipartition; specific heat capacities; mean free path; Avogadro number."],
+ ["Periodic motion; time period, frequency and displacement-time relation; SHM, phase and energy; spring oscillations; simple pendulum; wave motion; longitudinal/transverse waves; wave speed; superposition and reflection; standing waves in strings/pipes; harmonics and beats."],
+ ["Electric charge and conservation; Coulomb's law and superposition; electric field and field lines; dipoles and torque; electric flux and Gauss's law; potential and potential energy; equipotential surfaces; conductors, insulators and dielectrics; capacitors, combinations and stored energy."],
+ ["Electric current and drift velocity; mobility; Ohm's law; V-I characteristics; resistance, resistivity and conductivity; electrical power; series/parallel resistors; temperature dependence; cells, emf and internal resistance; Kirchhoff's laws; Wheatstone and metre bridges."],
+ ["Biot-Savart and Ampere laws; magnetic field of wire/solenoid; Lorentz force; force on conductor and parallel currents; torque on current loop; galvanometer; magnetic dipole and bar magnet; magnetic materials and temperature effects."],
+ ["Faraday and Lenz laws; induced emf/current; eddy currents; self/mutual inductance; AC peak/RMS values; reactance and impedance; LCR resonance; AC power and wattless current; generator and transformer."],
+ ["Displacement current; electromagnetic waves and properties; transverse nature; electromagnetic spectrum and applications."],
+ ["Reflection and spherical mirrors; mirror formula and magnification; refraction and lenses; lens maker formula; total internal reflection; prism; microscope and telescope; wavefront and Huygens principle; interference and YDSE; diffraction; polarization and Brewster's law."],
+ ["Dual nature of radiation; photoelectric effect and observations; Einstein equation; particle nature of light; matter waves and de Broglie relation."],
+ ["Alpha scattering and Rutherford model; Bohr model and hydrogen spectrum; nuclear composition and size; atomic masses and mass-energy relation; mass defect and binding energy; fission and fusion."],
+ ["Semiconductors and diode I-V characteristics; rectification; LED, photodiode, solar cell and Zener diode; voltage regulation; logic gates OR, AND, NOT, NAND and NOR."],
+ ["Vernier calipers; screw gauge; simple pendulum; metre scale and moments; Young's modulus; surface tension; viscosity; resonance tube; specific heat; metre bridge resistivity; Ohm's law; galvanometer; focal length; prism deviation; refractive index; p-n and Zener diode characteristics; component identification."]
+ ],
+ Chemistry: [
+ ["Matter and its nature; Dalton atomic theory; atoms, molecules, elements and compounds; laws of chemical combination; atomic/molecular masses; mole concept and molar mass; percentage composition; empirical/molecular formulae; equations and stoichiometry."],
+ ["Electromagnetic radiation and photoelectric effect; hydrogen spectrum; Bohr model, energy and orbit radii; limitations; de Broglie relation; uncertainty principle; quantum mechanical model; atomic orbitals and wave functions; quantum numbers; orbital shapes; spin; Aufbau, Pauli and Hund rules; electronic configuration."],
+ ["Kossel-Lewis theory; ionic/covalent bonds and lattice enthalpy; electronegativity and Fajans' rule; dipole moment; VSEPR shapes; valence bond theory and hybridisation; resonance; molecular orbital theory, LCAO, sigma/pi bonds and bond order; metallic and hydrogen bonding."],
+ ["System and surroundings; extensive/intensive properties; state functions and processes; first law; work, heat, internal energy and enthalpy; heat capacities; Hess law; enthalpies of bond dissociation, combustion, formation, atomisation, sublimation, phase transition, hydration, ionisation and solution; entropy, spontaneity, Gibbs energy and equilibrium."],
+ ["Concentration units: molality, molarity, mole fraction and percentage; vapour pressure and Raoult law; ideal/non-ideal solutions; colligative properties; molecular mass from colligative properties; abnormal molar mass and van't Hoff factor."],
+ ["Dynamic equilibrium; physical equilibria and Henry law; chemical equilibrium, Kp/Kc and Gibbs energy; effects of concentration, pressure, temperature and catalyst; Le Chatelier principle; ionic equilibrium; acids/bases; ionisation, pH, common-ion effect, salt hydrolysis, solubility product and buffers."],
+ ["Oxidation/reduction concepts and oxidation numbers; balancing redox reactions; electrolytic/metallic conduction; molar conductivity and Kohlrausch law; galvanic/electrolytic cells; electrode potentials; cell emf; Nernst equation; Gibbs energy relation; dry cell, lead accumulator and fuel cells."],
+ ["Reaction rate and factors; elementary/complex reactions; order and molecularity; rate law and units; zero/first-order integrated forms and half-life; temperature effect; Arrhenius theory and activation energy; collision theory for bimolecular gaseous reactions."],
+ ["Modern periodic law and periodic table; s, p, d, f blocks; trends in atomic/ionic radii, ionisation enthalpy, electron-gain enthalpy, valence, oxidation states and reactivity."],
+ ["Groups 13–18; electronic configurations; trends in physical and chemical properties across periods/down groups; anomalous behaviour of first element in each group."],
+ ["Transition elements: configuration, occurrence, characteristics and first-row trends; oxidation states, radii, colour, catalysis, magnetism, complexes, interstitial compounds and alloys; preparation/properties/uses of K2Cr2O7 and KMnO4; lanthanoids, contraction and actinoids."],
+ ["Werner theory; ligands, coordination number, denticity and chelation; IUPAC nomenclature; isomerism; valence bond approach and basic crystal field theory; colour/magnetism; applications in analysis, metal extraction and biological systems."],
+ ["Crystallisation, sublimation, distillation, differential extraction and chromatography; qualitative detection of N, S, P and halogens; quantitative estimation of C, H, N, halogens, S and P; empirical/molecular formula calculations."],
+ ["Tetravalency and hybridisation; functional-group classification; homologous series; structural/stereo-isomerism; trivial/IUPAC nomenclature; homolytic/heterolytic fission; radicals, carbocations, carbanions; electrophiles/nucleophiles; inductive, electromeric, resonance and hyperconjugation effects; substitution, addition, elimination and rearrangement."],
+ ["Hydrocarbon classification, isomerism, nomenclature, preparation and reactions; alkane conformations and halogenation; alkene geometrical isomerism, electrophilic addition, Markovnikov/peroxide effect, ozonolysis and polymerisation; alkyne acidity and additions; benzene structure/aromaticity, electrophilic substitution and Friedel-Crafts reactions."],
+ ["Preparation, properties and reactions; C-X bond and substitution mechanisms; uses and environmental effects of chloroform, iodoform, freons and DDT."],
+ ["Alcohols, phenols and ethers; identification of 1°, 2°, 3° alcohols and dehydration; phenol acidity and substitution; Reimer-Tiemann; ethers; aldehydes/ketones, nucleophilic addition, Grignard, oxidation/reduction, aldol, Cannizzaro and haloform reactions; carboxylic acid strength."],
+ ["Preparation, properties, reactions and uses; amine nomenclature/classification/structure/basicity; identification of primary, secondary and tertiary amines; diazonium salts and synthetic importance."],
+ ["Biomolecule importance; carbohydrates, aldoses/ketoses, glucose/fructose and sucrose/lactose/maltose; amino acids, peptide bonds and protein structures; denaturation and enzymes; vitamins; DNA/RNA constitution and functions; hormones."],
+ ["Detection of extra elements and functional groups; preparation chemistry of Mohr's salt, potash alum, acetanilide, p-nitroacetanilide, aniline yellow and iodoform; titrations; qualitative salt analysis; enthalpy of solution/neutralisation; sols; iodide-hydrogen peroxide kinetics."]
+ ],
+ Biology: [
+ ["What is living; biodiversity and classification; taxonomy/systematics; species and hierarchy; binomial nomenclature; five-kingdom classification; Monera, Protista, Fungi, lichens, viruses and viroids; plant groups (algae, bryophytes, pteridophytes, gymnosperms); animal non-chordate phyla and chordate classes."],
+ ["Plant morphology and modifications; tissues; root, stem, leaf, inflorescence, flower, fruit and seed; plant families Malvaceae, Cruciferae, Leguminosae, Compositae and Graminae; animal tissues; insect/frog systems: digestive, circulatory, respiratory, nervous and reproductive."],
+ ["Cell theory; prokaryotic/eukaryotic, plant/animal cells; cell envelope, membrane and wall; organelles and endomembrane system; mitochondria, ribosomes, plastids, microbodies, cytoskeleton, cilia, flagella, centrioles and nucleus; biomolecules and enzymes; cell cycle, mitosis and meiosis."],
+ ["Photosynthesis: pigments, photochemical/biosynthetic phases, cyclic/non-cyclic photophosphorylation, chemiosmosis, photorespiration, C3/C4 pathways and factors; respiration: gas exchange, glycolysis, fermentation, TCA, ETS, ATP, amphibolic pathways and RQ; plant growth, germination, growth phases and regulators."],
+ ["Breathing and respiration; human respiratory system, gas exchange/transport and disorders; blood, lymph, circulation, heart, cardiac cycle, ECG and disorders; excretion, urine formation, osmoregulation and kidney disorders; locomotion, muscle contraction, skeleton and joints; neural control; endocrine glands, hormones and disorders."],
+ ["Flower structure, gametophyte development, pollination, outbreeding devices, pollen-pistil interaction, double fertilisation, endosperm/embryo/seed/fruit, apomixis, parthenocarpy and polyembryony; human reproductive systems, gametogenesis, menstrual cycle, fertilisation, implantation, pregnancy, parturition and lactation; reproductive health, contraception, MTP, STDs, infertility and ART."],
+ ["Mendelian inheritance and deviations; blood groups, pleiotropy and polygenic inheritance; chromosome theory, sex determination, linkage/crossing over, sex-linked and chromosomal disorders; DNA/RNA, replication, central dogma, transcription, genetic code, translation, gene regulation, Human Genome Project and DNA fingerprinting; evolution, evidence, natural selection, drift, Hardy-Weinberg, adaptive radiation and human evolution."],
+ ["Health and disease; pathogens and parasites; malaria, filariasis, ascariasis, typhoid, pneumonia, common cold, amoebiasis, ringworm, dengue and chikungunya; immunology and vaccines; cancer, HIV/AIDS; adolescence and substance/tobacco abuse; microbes in food, industry, sewage, energy and bio-control."],
+ ["Recombinant DNA technology; genetic engineering; insulin and vaccine production; gene therapy; Bt crops and GM organisms; transgenic animals; biosafety, biopiracy and patents."],
+ ["Organisms and environment; population interactions and attributes; ecosystem components, productivity, decomposition and energy flow; ecological pyramids; biodiversity patterns, importance, loss and conservation; hotspots, endangered species, extinction, Red Data Book, reserves, parks, sanctuaries and sacred groves."]
+ ]
+};
+const bioMap={Botany:[0,1,2,3,5,6,7,8,9],Zoology:[0,1,2,4,5,6,7,8,9]};
+let syllabusTopicDone=JSON.parse(localStorage.getItem('jarvisStudySyllabusTopics')||'{}');
+function topicsFor(subject,index){
+ if(subject==='Physics'||subject==='Chemistry') return (topicDetails[subject][index]||[]).flatMap(s=>s.split(';').map(x=>x.trim()).filter(Boolean));
+ const bioIndex=(bioMap[subject]||[])[index];
+ return bioIndex===undefined?[]:(topicDetails.Biology[bioIndex]||[]).flatMap(s=>s.split(';').map(x=>x.trim()).filter(Boolean));
+}
+function renderSyllabus(){
+ if(!$('syllabusList'))return;
+ const subject=$('syllabusSubject').value, all=syllabus[subject]||[], view=$('syllabusView').value;
+ const items=all.map((names,i)=>({names,id:subject+'-'+i,done:!!syllabusDone[subject+'-'+i],detail:topicsFor(subject,i)})).filter(x=>view==='all'||(view==='done'?x.done:!x.done));
+ const done=all.filter((x,i)=>syllabusDone[subject+'-'+i]).length;
+ $('syllabusProgress').textContent=done+'/'+all.length;$('syllabusBar').style.width=(all.length?done/all.length*100:0)+'%';
+ $('syllabusList').innerHTML=items.map(x=>{
+   const details=x.detail.map((d,j)=>{const key=x.id+'-topic-'+j, checked=!!syllabusTopicDone[key];return `<label class="topic-item"><input type="checkbox" data-topic-id="${key}" ${checked?'checked':''}><span>${esc(d)}</span></label>`;}).join('');
+   return `<div class="syllabus-unit"><label class="syllabus-item"><input type="checkbox" ${x.done?'checked':''} data-syllabus-id="${x.id}"><span class="syllabus-copy">${language==='hi'?x.names[1]:x.names[0]}<small>${language==='hi'?'NEET 2026 आधिकारिक यूनिट':'Official NEET 2026 unit'} · ${x.id.split('-').pop()*1+1}</small></span><span class="pill">${x.done?(language==='hi'?'पूरा':'Done'):(language==='hi'?'बाकी':'Pending')}</span></label><details class="topic-details"><summary>${language==='hi'?'विस्तृत टॉपिक्स देखें':'View detailed topics'} (${x.detail.length})</summary><div class="topic-list">${details}</div></details></div>`;
+ }).join('')||`<div class="empty">${language==='hi'?'इस फ़िल्टर में कोई यूनिट नहीं।':'No units in this filter.'}</div>`;
+ document.querySelectorAll('[data-syllabus-id]').forEach(el=>el.onchange=()=>{syllabusDone[el.dataset.syllabusId]=el.checked;localStorage.setItem('jarvisStudySyllabus',JSON.stringify(syllabusDone));renderSyllabus();});
+ document.querySelectorAll('[data-topic-id]').forEach(el=>el.onchange=()=>{syllabusTopicDone[el.dataset.topicId]=el.checked;localStorage.setItem('jarvisStudySyllabusTopics',JSON.stringify(syllabusTopicDone));});
+}
+
+$('syllabusSubject').onchange=renderSyllabus;$('syllabusView').onchange=renderSyllabus;
+
+$('backupBtn').onclick=()=>{
+ const payload={version:2,exportedAt:new Date().toISOString(),data:state,timer:timerState,syllabusDone,syllabusTopicDone,language,quizAttempts};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='JARVIS_Study_Backup_'+todayKey()+'.json';a.click();URL.revokeObjectURL(url);
+};
+$('restoreBtn').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());if(!confirm(language==='hi'?'यह बैकअप वर्तमान कार्य और सत्र बदल देगा। जारी रखें?':'This backup will replace current tasks and sessions. Continue?'))return;
+ const restored=data.data||data;
+ if(!Array.isArray(restored.tasks)||!Array.isArray(restored.sessions))throw new Error('Invalid backup');
+ state={tasks:restored.tasks,sessions:restored.sessions};
+ if(data.timer){timerState=data.timer;running=!!timerState.running;startedAt=timerState.startedAt||null;elapsed=timerState.elapsed||0;localStorage.setItem('jarvisStudyTimer',JSON.stringify(timerState));}
+ if(data.syllabusDone){syllabusDone=data.syllabusDone;localStorage.setItem('jarvisStudySyllabus',JSON.stringify(syllabusDone));} if(data.syllabusTopicDone){syllabusTopicDone=data.syllabusTopicDone;localStorage.setItem('jarvisStudySyllabusTopics',JSON.stringify(syllabusTopicDone));}
+ if(data.language){language=data.language;localStorage.setItem('jarvisStudyLanguage',language);} if(Array.isArray(data.quizAttempts)){quizAttempts=data.quizAttempts;saveQuizAttempts();}
+ save();persistTimer();applyLanguage();updateClock();alert(language==='hi'?'बैकअप सफलतापूर्वक रीस्टोर हुआ।':'Backup restored successfully.');
+ }catch(err){alert(language==='hi'?'यह बैकअप फ़ाइल सही नहीं है।':'This backup file is not valid.');}
+ e.target.value='';
+};
+
+
+
+// JARVIS Study 3.0: offline MCQ practice, timed mini-tests and attempt analysis.
+const quizBank = [
+ {s:'Physics',t:'Units & Measurement',q:'The dimensional formula of impulse is:',o:['[MLT⁻¹]','[MLT⁻²]','[ML²T⁻²]','[M⁰LT⁻¹]'],a:0,e:'Impulse = force × time = change in momentum.'},
+ {s:'Physics',t:'Kinematics',q:'The slope of a velocity-time graph represents:',o:['Displacement','Acceleration','Momentum','Force'],a:1,e:'The slope is change in velocity divided by time.'},
+ {s:'Physics',t:'Laws of Motion',q:'Action and reaction forces act on:',o:['The same body','Different bodies','Only stationary bodies','Only moving bodies'],a:1,e:'Newton’s third-law force pair acts on two interacting bodies.'},
+ {s:'Physics',t:'Work, Energy and Power',q:'The SI unit of power is:',o:['Joule','Newton','Watt','Pascal'],a:2,e:'Power is the rate of doing work; SI unit is watt.'},
+ {s:'Physics',t:'Gravitation',q:'The value of g at the centre of an ideal Earth is:',o:['Maximum','Zero','9.8 m s⁻²','Infinite'],a:1,e:'Gravitational field contributions cancel at the centre.'},
+ {s:'Chemistry',t:'Mole Concept',q:'One mole of any substance contains approximately:',o:['6.022 × 10²³ entities','3.011 × 10²³ entities','1.00 × 10²³ entities','9.8 × 10²³ entities'],a:0,e:'This is the Avogadro constant.'},
+ {s:'Chemistry',t:'Atomic Structure',q:'The maximum number of electrons in the third shell is:',o:['8','18','32','2'],a:1,e:'Maximum shell capacity is 2n²; for n=3 it is 18.'},
+ {s:'Chemistry',t:'Chemical Bonding',q:'The shape of methane (CH₄) is:',o:['Linear','Trigonal planar','Tetrahedral','Bent'],a:2,e:'Four bonding pairs around carbon give tetrahedral geometry.'},
+ {s:'Chemistry',t:'Periodic Table',q:'Across a period, effective nuclear charge generally:',o:['Decreases','Increases','Remains zero','First increases then vanishes'],a:1,e:'Nuclear charge increases while added electrons enter the same shell.'},
+ {s:'Chemistry',t:'Solutions',q:'The concentration expressed as moles of solute per litre of solution is:',o:['Molality','Molarity','Mole fraction','Mass percentage'],a:1,e:'Molarity is moles of solute per litre of solution.'},
+ {s:'Botany',t:'Cell Biology',q:'The site of protein synthesis in a cell is:',o:['Lysosome','Ribosome','Golgi body','Vacuole'],a:1,e:'Ribosomes translate mRNA to form polypeptides.'},
+ {s:'Botany',t:'Plant Physiology',q:'The oxygen released during photosynthesis comes from:',o:['Carbon dioxide','Glucose','Water','Chlorophyll'],a:2,e:'Photolysis of water releases oxygen during the light reaction.'},
+ {s:'Botany',t:'Plant Kingdom',q:'The dominant plant body in bryophytes is the:',o:['Sporophyte','Gametophyte','Seed','Embryo'],a:1,e:'The gametophyte is dominant and independent in bryophytes.'},
+ {s:'Botany',t:'Genetics',q:'A cross between Tt and Tt gives what phenotypic ratio under complete dominance?',o:['1:1','3:1','1:2:1','9:3:3:1'],a:1,e:'A monohybrid cross gives a 3:1 phenotypic ratio.'},
+ {s:'Botany',t:'Ecology',q:'The pyramid of energy in an ecosystem is always:',o:['Inverted','Spindle-shaped','Upright','Irregular'],a:2,e:'Energy decreases at successive trophic levels.'},
+ {s:'Zoology',t:'Human Physiology',q:'The natural pacemaker of the human heart is:',o:['AV node','SA node','Bundle of His','Purkinje fibres'],a:1,e:'The sinoatrial node initiates the heartbeat.'},
+ {s:'Zoology',t:'Human Reproduction',q:'Fertilisation in humans normally occurs in the:',o:['Uterus','Vagina','Ampullary-isthmic junction','Cervix'],a:2,e:'It usually occurs at the ampullary-isthmic junction of the oviduct.'},
+ {s:'Zoology',t:'Evolution',q:'The theory of natural selection is associated with:',o:['Mendel','Darwin','Lamarck only','Pasteur'],a:1,e:'Charles Darwin proposed evolution by natural selection.'},
+ {s:'Zoology',t:'Biomolecules',q:'The monomer units of proteins are:',o:['Fatty acids','Nucleotides','Amino acids','Monosaccharides'],a:2,e:'Proteins are polymers of amino acids linked by peptide bonds.'},
+ {s:'Zoology',t:'Human Health',q:'Antibodies are mainly produced by:',o:['Red blood cells','B-lymphocytes/plasma cells','Platelets','Neurons'],a:1,e:'Activated B cells differentiate into antibody-secreting plasma cells.'}
+];
+let quiz = null, quizTick = null, quizRemaining = 900, quizAttempts = JSON.parse(localStorage.getItem('jarvisQuizAttempts')||'[]');
+const q$ = id => document.getElementById(id);
+const quizHindi = {
+ 'NEET Practice & Mock Test':'NEET अभ्यास एवं मॉक टेस्ट',
+ 'Practice chapter-style questions or start a timed mini mock test. Your attempts are saved on this device.':'अध्याय-आधारित प्रश्न हल करें या समयबद्ध मिनी मॉक टेस्ट दें। आपके प्रयास इसी डिवाइस में सेव होंगे।',
+ 'All subjects':'सभी विषय','Practice mode':'अभ्यास मोड','Timed mini test (15 min)':'समयबद्ध मिनी टेस्ट (15 मिनट)',
+ 'Start practice':'अभ्यास शुरू करें','Previous attempts':'पिछले प्रयास','Revision signals':'दोहराने योग्य कमजोर टॉपिक्स',
+ 'Complete a practice attempt to see revision suggestions.':'रिवीजन सुझाव देखने के लिए एक अभ्यास पूरा करें।',
+ 'Question bank note: this build includes a starter set of original practice questions for testing the app workflow. It is not a complete official NEET question bank or a substitute for NCERT, NTA papers, or PYQs.':'प्रश्न बैंक नोट: इस संस्करण में ऐप की सुविधा जाँचने के लिए शुरुआती मौलिक प्रश्न हैं। यह पूरा आधिकारिक NEET प्रश्न बैंक या NCERT, NTA पेपर अथवा PYQ का विकल्प नहीं है।'
+};
+function quizText(s){return language==='hi'?(quizHindi[s]||s):s;}
+function saveQuizAttempts(){localStorage.setItem('jarvisQuizAttempts',JSON.stringify(quizAttempts));}
+function renderQuizHistory(){
+ q$('quizHistory').innerHTML=quizAttempts.slice(-8).reverse().map(a=>`<div class="subjectrow"><span>${esc(a.mode)} · ${esc(a.subject)} · ${new Date(a.date).toLocaleDateString()}</span><strong>${a.score}/${a.total} · ${a.accuracy}%</strong></div>`).join('')||quizText('No attempts yet.');
+ const weak={};quizAttempts.forEach(a=>a.wrongTopics.forEach(t=>weak[t]=(weak[t]||0)+1));
+ const sorted=Object.entries(weak).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ q$('weakTopics').innerHTML=sorted.length?sorted.map(([t,n])=>`<div class="subjectrow"><span>${esc(t)}</span><strong>${n} ${language==='hi'?'गलत उत्तर':'misses'}</strong></div>`).join(''):quizText('Complete a practice attempt to see revision suggestions.');
+}
+function startQuiz(){
+ clearInterval(quizTick);const subject=q$('quizSubject').value,mode=q$('quizMode').value;
+ let pool=quizBank.filter(x=>subject==='All'||x.s===subject);
+ if(!pool.length){alert('No questions available for this subject yet.');return;}
+ pool=pool.slice().sort(()=>Math.random()-.5).slice(0,Math.min(10,pool.length));
+ quiz={subject,mode,questions:pool,index:0,answers:{},started:Date.now()};
+ quizRemaining=900;q$('quizCard').classList.remove('hidden');q$('quizResult').classList.add('hidden');
+ q$('quizTimer').classList.toggle('hidden',mode!=='test');
+ if(mode==='test'){quizTick=setInterval(()=>{quizRemaining--;q$('quizTimer').textContent=`${Math.floor(quizRemaining/60)}:${String(quizRemaining%60).padStart(2,'0')}`;if(quizRemaining<=0)finishQuiz();},1000);}
+ renderQuizQuestion();
+}
+function renderQuizQuestion(){
+ if(!quiz)return;const item=quiz.questions[quiz.index],chosen=quiz.answers[quiz.index];
+ q$('quizCounter').textContent=`${language==='hi'?'प्रश्न':'Question'} ${quiz.index+1}/${quiz.questions.length}`;
+ q$('quizBar').style.width=((quiz.index+1)/quiz.questions.length*100)+'%';
+ q$('quizQuestion').textContent=item.q;
+ q$('quizOptions').innerHTML=item.o.map((o,i)=>`<label class="task"><input type="radio" name="quizAnswer" value="${i}" ${chosen===i?'checked':''}><span>${esc(o)}</span></label>`).join('');
+ q$('quizOptions').querySelectorAll('input').forEach(el=>el.onchange=()=>{quiz.answers[quiz.index]=Number(el.value);});
+ q$('quizPrev').disabled=quiz.index===0;
+ q$('quizNext').classList.toggle('hidden',quiz.index===quiz.questions.length-1);
+ q$('quizSubmit').classList.toggle('hidden',quiz.index!==quiz.questions.length-1);
+ q$('quizFeedback').textContent=quiz.mode==='practice'&&chosen!==undefined?(chosen===item.a?'✓ ':'✗ ')+item.e:'';
+}
+function finishQuiz(){
+ if(!quiz)return;clearInterval(quizTick);let correct=0,wrongTopics=[];
+ quiz.questions.forEach((x,i)=>{if(quiz.answers[i]===x.a)correct++;else if(quiz.answers[i]!==undefined)wrongTopics.push(x.t);});
+ const attempted=Object.keys(quiz.answers).length,accuracy=attempted?Math.round(correct/attempted*100):0;
+ const attempt={date:Date.now(),mode:quiz.mode==='test'?'Mini test':'Practice',subject:quiz.subject,score:correct,total:quiz.questions.length,attempted,accuracy,wrongTopics};
+ quizAttempts.push(attempt);saveQuizAttempts();
+ q$('quizCard').classList.add('hidden');q$('quizResult').classList.remove('hidden');
+ q$('resultScore').textContent=`${correct}/${quiz.questions.length}`;q$('resultAccuracy').textContent=accuracy+'%';
+ q$('resultSummary').textContent=`${language==='hi'?'हल किए':'Attempted'} ${attempted}/${quiz.questions.length} · ${language==='hi'?'सही':'Correct'} ${correct} · ${language==='hi'?'गलत/छोड़े':'Wrong/unanswered'} ${quiz.questions.length-correct}`;
+ q$('resultReview').innerHTML=quiz.questions.map((x,i)=>`<div class="task"><div><strong>${i+1}. ${esc(x.t)}</strong><div class="taskmeta">${esc(x.q)}</div><div class="taskmeta">${language==='hi'?'सही उत्तर':'Correct answer'}: ${esc(x.o[x.a])} ${quiz.answers[i]===x.a?'✓':'✗'}</div><div class="taskmeta">${esc(x.e)}</div></div></div>`).join('');
+ renderQuizHistory();quiz=null;
+}
+q$('quizStart').onclick=startQuiz;
+q$('quizPrev').onclick=()=>{if(quiz&&quiz.index>0){quiz.index--;renderQuizQuestion();}};
+q$('quizNext').onclick=()=>{if(quiz&&quiz.index<quiz.questions.length-1){quiz.index++;renderQuizQuestion();}};
+q$('quizSubmit').onclick=()=>{if(confirm(language==='hi'?'टेस्ट जमा करें?':'Submit this attempt?'))finishQuiz();};
+q$('quizAgain').onclick=startQuiz;
+function applyPracticeLanguage(){
+ q$('practiceHeading').textContent=quizText('NEET Practice & Mock Test');
+ q$('practiceIntro').textContent=quizText('Practice chapter-style questions or start a timed mini mock test. Your attempts are saved on this device.');
+ q$('quizStart').textContent=quizText('Start practice');q$('historyHeading').textContent=quizText('Previous attempts');q$('analysisHeading').textContent=quizText('Revision signals');
+ q$('quizMode').options[0].text=quizText('Practice mode');q$('quizMode').options[1].text=quizText('Timed mini test (15 min)');
+ q$('quizSubject').options[0].text=quizText('All subjects');
+ renderQuizHistory();
+}
+q$('quizMode').onchange=()=>q$('quizTimer').classList.toggle('hidden',q$('quizMode').value!=='test');
+
+applyPracticeLanguage();applyLanguage();render();updateClock();
+</script>
+<script>if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
+</body></html>
